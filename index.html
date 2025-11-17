@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OUKLY</title>
+  <link rel="stylesheet" href="http://fonts.googleapis.com/css?family=Amiri&subset=arabic,latin">
+<style>
+  /* ========== THEME VARIABLES ========== */
+:root{
+  --bg: #0f0f0f;
+  --panel: #111;
+  --muted: #bbb;
+  --text: #eee;
+  --accent: #ff5252;
+  --nav: #222;
+  --card-bg: rgba(255,255,255,0.02);
+  --btn-bg: #fff;
+  --btn-text: #111;
+  --hover-scale: 1.03;
+}
+
+/* Light theme overrides */
+body[data-theme="light"]{
+  --bg: #ffffff;
+  --panel: #f6f6f6;
+  --muted: #666;
+  --text: #111;
+  --accent: #ff5252;
+  --nav: #ffffff;
+  --card-bg: rgba(0,0,0,0.03);
+  --btn-bg: #111;
+  --btn-text: #fff;
+}
+
+/* ========== Reset & Base ========== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html,body { height: 100%; }
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+/* ================= NAVBAR ================= */
+.navbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 24px;
+  background:var(--nav);
+  position:sticky;
+  top:0;
+  border-bottom:1px solid rgba(0,0,0,0.06);
+  z-index: 9000;
+}
+
+.logo {
+  font-weight:600;
+  letter-spacing:1px;
+  font-size: 1.2rem;
+}
+
+/* links */
+.nav-links {
+  display:flex;
+  gap:20px;
+  align-items:center;
+}
+.nav-link {
+  color:var(--text);
+  text-decoration:none;
+  padding:6px 10px;
+  transition: color 0.25s ease, transform 0.25s ease;
+  letter-spacing: 1px;
+}
+.nav-link:hover { color:var(--muted); transform:scale(1.06); }
+.nav-link.active { color:var(--text); font-weight:700; }
+
+/* actions area (cart + hamburger + theme) */
+.nav-actions { display:flex; align-items:center; gap:10px; }
+
+/* cart button */
+.cart-btn {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:40px;
+  height:40px;
+  background:transparent;
+  border:0;
+  cursor:pointer;
+  border-radius:8px;
+}
+.cart-btn:hover { background:var(--card-bg); }
+.cart-svg { width:20px; height:20px; fill:var(--muted); }
+.cart-count {
+  position:absolute;
+  left:6px;
+  top:6px;
+  background:var(--accent);
+  color:#fff;
+  min-width:18px;
+  height:18px;
+  line-height:18px;
+  border-radius:50%;
+  text-align:center;
+  font-size:12px;
+  font-weight:800;
+  padding:0 4px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.15);
+}
+
+/* theme toggle */
+.theme-toggle {
+  width:40px;
+  height:40px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:transparent;
+  border:0;
+  cursor:pointer;
+}
+.theme-toggle svg { width:20px; height:20px; fill:var(--muted); transition:transform .18s ease; }
+.theme-toggle:hover svg { transform:rotate(20deg); }
+
+/* hamburger */
+.hamburger {
+  display:none;
+  flex-direction: column;
+  cursor:pointer;
+  width:44px;
+  height:36px;
+  align-items:center;
+  justify-content:center;
+  background:transparent;
+  border:none;
+  z-index:10000;
+}
+.hamburger span {
+  display:block;
+  width:30px;
+  height:2px;
+  background:var(--text);
+  margin:5px 10px;
+  border-radius:2px;
+  transition:all 0.3s ease;
+}
+
+/* X animation */
+.hamburger.open span:nth-child(1) {
+  transform: rotate(45deg) translate(5px, 5px);
+}
+.hamburger.open span:nth-child(2) {
+  opacity: 0;
+}
+.hamburger.open span:nth-child(3) {
+  transform: rotate(-45deg) translate(5px, -5px);
+}
+
+/* CART PANEL */
+.cart-panel {
+  position:fixed;
+  right:18px;
+  top:72px;
+  width:320px;
+  max-width:92%;
+  background:var(--panel);
+  border:1px solid rgba(0,0,0,0.06);
+  border-radius:10px;
+  box-shadow:0 18px 40px rgba(0,0,0,0.12);
+  z-index:200;
+  transform-origin: top right;
+  transform: translateY(-8px) scale(.98);
+  opacity:0;
+  transition: transform .15s ease, opacity .15s ease;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  max-height:60vh;
+  font-size:14px;
+}
+.cart-panel.open { transform: translateY(0) scale(1); opacity:1; }
+
+.cart-panel .head { padding:12px 14px; border-bottom:1px solid rgba(0,0,0,0.04); display:flex; justify-content:space-between; color:var(--text); }
+.cart-panel .items { padding:12px; overflow:auto; flex:1; color:var(--muted); }
+.cart-panel .item { display:flex; gap:10px; align-items:center; padding:8px; border-radius:8px; background:var(--card-bg); margin-bottom:8px; }
+.cart-panel .item img { width:56px; height:56px; object-fit:cover; border-radius:6px; }
+.cart-panel .meta { font-size:13px; color:var(--text); }
+.cart-panel .foot { padding:12px 14px; border-top:1px solid rgba(0,0,0,0.04); display:flex; justify-content:space-between; color:var(--text); }
+
+.btn { background:var(--btn-bg); color:var(--btn-text); padding:8px 12px; border-radius:8px; border:0; cursor:pointer; font-weight:700; }
+.btn.ghost { background:transparent; color:var(--muted); border:1px solid rgba(0,0,0,0.05); }
+
+/* HERO */
+.hero {
+  display:flex;
+  align-items:stretch;
+  min-height: calc(100vh - 72px);
+}
+.hero-left { flex:1; overflow:hidden; min-height:420px; }
+.hero-image { width:100%; height:100%; object-fit:cover; transition: transform .6s ease; display:block; }
+.hero-left:hover .hero-image { transform:scale(var(--hover-scale)); }
+
+.hero-right {
+  flex:1;
+  padding:80px 60px;
+  background:var(--panel);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.big-title { font-size:5rem; font-weight:800; margin-bottom:8px; color:var(--text); }
+.subtitle { font-size:2rem; margin-bottom:28px; color:var(--muted); font-weight:700; }
+
+.cta {
+  margin-top:36px;
+  width:180px;
+  padding:12px 18px;
+  background:var(--btn-bg);
+  color:var(--btn-text);
+  font-weight:700;
+  font-size:18px;
+  cursor:pointer;
+  transition:.18s;
+  border-radius:10px;
+  border:0;
+}
+.cta:hover { transform:scale(1.05); opacity:0.95; }
+
+/* PAGE WRAPPER */
+.page-wrapper { padding:50px 10%; max-width:1200px; margin:auto; }
+
+/* GALLERY */
+.gallery {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:18px;
+  margin-top:28px;
+}
+.gallery-item {
+  position:relative;
+  overflow:hidden;
+  border-radius:6px;
+  background:var(--panel);
+  min-height:170px;
+  cursor:pointer;
+  transition:transform .28s ease, box-shadow .28s ease;
+}
+.gallery-item:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(0,0,0,0.18); }
+.gallery-item img {
+  width:100%; height:100%; object-fit:cover;
+  position:absolute; top:0; left:0;
+  transition: opacity .45s ease, transform .45s ease;
+  backface-visibility:hidden;
+}
+.img-main { opacity:1; transform:scale(1); z-index:1; }
+.img-hover { opacity:0; transform:scale(1.02); z-index:2; }
+
+.gallery-item:hover .img-main { opacity:0; transform:scale(1.03); }
+.gallery-item:hover .img-hover { opacity:1; transform:scale(1.01); }
+
+.add-to-cart {
+  position:absolute;
+  bottom:-50px;
+  left:0;
+  width:100%;
+  background:var(--nav);
+  color:var(--text);
+  text-align:center;
+  padding:10px 0;
+  transition:.28s;
+  z-index:5;
+  font-weight:700;
+  border-top:1px solid rgba(0,0,0,0.04);
+}
+.gallery-item:hover .add-to-cart { bottom:0; }
+
+/* ABOUT */
+.about { display:flex; gap:30px; margin-top:24px; }
+.about-left { flex:0 0 360px; }
+.about-img { width:100%; height:100%; object-fit:cover; border-radius:6px; }
+.about-right { flex:1; color:var(--text); }
+
+/* CONTACT */
+.social-grid {
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:18px;
+  margin-top:30px;
+}
+.social-item {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+  background:var(--panel);
+  border-radius:8px;
+  transition:transform .18s ease, background .18s ease, color .18s ease;
+  text-decoration:none;
+  color:var(--text);
+}
+.social-item:hover { transform:scale(0.95); background:var(--btn-bg); color:var(--btn-text); }
+.social-svg { width:28px; height:28px; fill:var(--muted); }
+
+/* MOBILE MENU (الإصلاح هنا) */
+.nav-links.mobile-open {
+  position: absolute !important;
+  top:64px;
+  right:24px;
+  background:var(--panel);
+  padding:14px 18px;
+  border-radius:8px;
+  border:1px solid rgba(0,0,0,0.06);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  animation: fadeIn .25s ease forwards;
+  z-index:9999;
+}
+
+/* RESPONSIVE */
+@media (max-width:1100px){
+  .gallery{ grid-template-columns:repeat(3,1fr); }
+  .hero-right{ padding:48px; }
+  .big-title{ font-size:4rem; }
+}
+
+@media (max-width:800px){
+  .hero{ flex-direction:column; }
+  .gallery{ grid-template-columns:repeat(2,1fr); }
+  .about{ flex-direction:column; }
+  .social-grid{ grid-template-columns:repeat(4,1fr); }
+}
+
+@media (max-width:520px){
+  .nav-links { display:none; }
+  .hamburger { display:flex; }
+  .gallery{ grid-template-columns:1fr; }
+  .social-grid{ grid-template-columns:repeat(3,1fr); gap:12px; }
+}
+
+/* ANIMATION */
+@keyframes fadeIn {
+  from { opacity:0; transform:translateY(-10px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+/* Fade content helper (used by JS to reveal) */
+.content-fade { opacity:0; transform: translateY(8px); transition:opacity .6s ease, transform .6s ease; }
+.content-fade.visible { opacity:1; transform: translateY(0); }
+
+/* FOOTER */
+.footer {
+  background:var(--panel);
+  color:var(--text);
+  text-align:center;
+  padding:16px 0;
+  margin-top:40px;
+}
+.footer a { color:var(--text); }
+.footer a:hover { text-decoration:underline; }
+
+</style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="logo">DESHA</div>
+
+  <nav class="nav-links" id="navLinks">
+  <a href="#home" class="nav-link">الصفحة الرئيسية</a>
+  <a href="#gallery" class="nav-link">المعرض</a>
+  <a href="#about" class="nav-link">عالم أوكلي</a>
+  <a href="#contact" class="nav-link">للتواصل</a>
+</nav>
+
+    <div class="nav-actions">
+      <!-- THEME TOGGLE -->
+      <button id="themeToggle" class="theme-toggle" aria-label="تبديل الوضع">
+        <!-- moon / sun icon — will be rotated by JS for visual feedback -->
+        <svg id="themeIcon" viewBox="0 0 24 24"><path d="M21.64 13a9 9 0 1 1-10.63-10.63 1 1 0 0 0-1.06-1.06A11 11 0 1 0 23 14.7a1 1 0 0 0-1.36-1.7z"/></svg>
+      </button>
+
+      <!-- CART BUTTON -->
+      <button id="cartBtn" class="cart-btn" aria-label="سلة المشتريات">
+        <svg viewBox="0 0 24 24" class="cart-svg"><path d="M7 4h-2l-1 2h2l3.6 7.59-1.35 2.45C8.89 16.37 9.5 17.5 10.5 17.5h8v-2h-7.1c-.18 0-.34-.1-.42-.26L15.1 13H20a1 1 0 0 0 .95-.68l1.5-5A1 1 0 0 0 21.5 6H6.21l-.94-2H2v2h2l3.6 7.59L7 4z"/></svg>
+        <span id="cartCount" class="cart-count">0</span>
+      </button>
+
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CART PANEL -->
+  <aside id="cartPanel" class="cart-panel" aria-hidden="true">
+    <div class="head">
+      <strong>سلة المشتريات</strong>
+      <button id="closeCart" class="btn ghost" aria-label="إغلاق">إغلاق</button>
+    </div>
+    <div id="cartItems" class="items">
+      <p style="color:var(--muted)">السلة فارغة</p>
+    </div>
+    <div class="foot">
+      <div>الإجمالي: <span id="cartTotal">0.00</span> ج.م</div>
+      <div>
+        <button id="clearCart" class="btn ghost">مسح</button>
+        <button id="checkout" class="btn">الدفع</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- HERO -->
+  <main id="home" class="hero">
+    <div class="hero-left">
+      <!-- استخدم صورتك هنا - اسم الملف oukley.png افتراضي -->
+      <img src="images/model.jpg" alt="Model" class="hero-image" />
+    </div>
+
+    <div class="hero-right content-fade">
+      <h1 class="big-title">OUKLEY</h1>
+      <h2 class="subtitle">JEANS WEAR</h2>
+
+      <p class="arabic" dir="rtl">
+        اكتشف الأناقة الخالدة مع تصاميم تجمع البساطة والذوق الراقي — حيث كل قطعة تروي
+        قصة تميزك. من القماش إلى القصّة، نضمن جودة تمنحك شعورًا بالرفاهية وترافقك في
+        كل لحظة.
+      </p>
+
+      <button class="cta">CONTACT US</button>
+    </div>
+  </main>
+
+   <main class="page-wrapper content-fade">
+    <section class="page-header">
+      <h1>Gallery</h1>
+      <p class="arabic" dir="rtl">معرض صور — تصفّح الصور وإستمتع بالطابع الكلاسيكي للمجموعة.</p>
+    </section>
+
+    <section id="gallery" class="gallery" aria-live="polite">
+      <!-- ضع صورك هنا - أسماء افتراضية photo1.jpg ... photo8.jpg -->
+      <div class="gallery-item" data-title="jacket" data-price="1250">
+        <img src="images/photo/g1.jpeg" alt="photo 1" class="img-main" loading="lazy">
+        <img src="images/photo/g11.jpeg" alt="photo 1 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+      <div class="gallery-item" data-title="lacoste" data-price="850">
+        <img src="images/photo/g2.jpeg" alt="photo 2" class="img-main" loading="lazy">
+        <img src="images/photo/g22.jpeg" alt="photo 2 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+      <div class="gallery-item" data-title="t-shirt zara" data-price="900">
+        <img src="images/photo/g3.jpeg" alt="photo 3" class="img-main" loading="lazy">
+        <img src="images/photo/g33.jpeg" alt="photo 3 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+      <div class="gallery-item" data-title="polo" data-price="1300">
+        <img src="images/photo/g4.jpeg" alt="photo 4" class="img-main" loading="lazy">
+        <img src="images/photo/g44.jpeg" alt="photo 4 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+      <div class="gallery-item" data-title="jacket" data-price="1250">
+        <img src="images/photo/g5.jpeg" alt="photo 5" class="img-main" loading="lazy">
+        <img src="images/photo/g55.jpeg" alt="photo 5 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+      <div class="gallery-item" data-title="jacket zara" data-price="230">
+        <img src="images/photo/g6.jpeg" alt="photo 6" class="img-main" loading="lazy">
+        <img src="images/photo/g66.jpeg" alt="photo 6 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+      <div class="gallery-item" data-title="جينز" data-price="210">
+        <img src="images/photo/g7.jpeg" alt="photo 7" class="img-main" loading="lazy">
+        <img src="images/photo/g77.jpeg" alt="photo 7 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+      <div class="gallery-item" data-title="بنطلون كلاسيك" data-price="350">
+        <img src="images/photo/g8.jpeg" alt="photo 8" class="img-main" loading="lazy">
+        <img src="images/photo/g88.jpeg" alt="photo 8 hover" class="img-hover" loading="lazy">
+        <div class="add-to-cart">أضف للسلة</div>
+      </div>
+
+    </section>
+    
+  </main>
+
+  <main class="page-wrapper">
+    <section class="about content-fade">
+      <div class="about-left">
+        <img src="images/logo.png" alt="About" class="about-img" />
+      </div>
+
+      <div id="about" class="about-right arabic" dir="rtl">
+        <h1>أوكلي ــ عالم الموضة</h1>
+        <p> 
+          Oukley. نركز على قطع تعتمد علي البساطة والقصّة
+        . شغفي يكمن في خلق ملابس ترافق صاحبها بثقة وراحة في كل مناسَبة.
+        </p>
+
+        <p>
+          خدماتنا تشمل التصميم، التدقيق في جودة الخامات، والتأكّد من أن كل تفصيل في
+          القطعة يعكس حرفية وذوق راقٍ.
+        </p>
+      </div>
+    </section>
+  </main>
+  
+  <main  id="contact" class="page-wrapper content-fade">
+    <section class="page-header">
+      <h1>Contact</h1>
+      <p class="arabic" dir="rtl">تواصل معنا عبر تطبيقات التواصل. (اضغط للانتقال).</p>
+    </section>
+
+    <section class="social-grid">
+      <!-- كل أيقونة تستخدم SVG مضمّن + رابط افتراضي # يمكنك تغييره -->
+      <a class="social-item" href="#" aria-label="Facebook">
+        <svg viewBox="0 0 24 24" class="social-svg"><path d="M22 12.07C22 6.48 17.52 2 11.93 2S1.86 6.48 1.86 12.07c0 4.99 3.66 9.13 8.44 9.93v-7.03H7.9v-2.9h2.4V9.41c0-2.38 1.42-3.69 3.6-3.69 1.04 0 2.13.18 2.13.18v2.34h-1.2c-1.18 0-1.55.73-1.55 1.48v1.77h2.64l-.42 2.9h-2.22v7.03c4.78-.8 8.44-4.94 8.44-9.93z"/></svg>
+      </a>
+
+      <a class="social-item" href="#" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" class="social-svg"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm5 6.2A4.8 4.8 0 1 0 16.8 13 4.8 4.8 0 0 0 12 8.2zm6.4-2.9a1.1 1.1 0 1 1-1.1 1.1 1.1 1.1 0 0 1 1.1-1.1z"/></svg>
+      </a>
+
+      <a class="social-item" href="#" aria-label="Twitter">
+        <svg viewBox="0 0 24 24" class="social-svg"><path d="M22 5.92c-.63.28-1.3.46-2.01.55a3.47 3.47 0 0 0 1.52-1.92 6.88 6.88 0 0 1-2.19.84 3.44 3.44 0 0 0-5.86 3.14A9.76 9.76 0 0 1 3.16 4.9a3.44 3.44 0 0 0 1.07 4.58 3.38 3.38 0 0 1-1.56-.43v.04a3.44 3.44 0 0 0 2.76 3.37 3.5 3.5 0 0 1-.9.12 3.1 3.1 0 0 1-.65-.06 3.44 3.44 0 0 0 3.21 2.39A6.9 6.9 0 0 1 2 19.54a9.72 9.72 0 0 0 5.26 1.54c6.31 0 9.77-5.23 9.77-9.77v-.45A6.98 6.98 0 0 0 22 5.92z"/></svg>
+      </a>
+
+      <a class="social-item" href="#" aria-label="WhatsApp">
+        <svg viewBox="0 0 24 24" class="social-svg"><path d="M20.52 3.47A11.93 11.93 0 0 0 12 .02C5.37.02-.02 5.41-.02 12c0 2.11.56 4.14 1.62 5.94L0 24l6.21-1.62A11.92 11.92 0 0 0 12 24c6.63 0 12-5.39 12-12 0-3.2-1.24-6.2-3.48-8.51zM12 21.5c-1.86 0-3.66-.5-5.22-1.45l-.37-.23-3.69.97.99-3.6-.24-.36A9.5 9.5 0 1 1 21.5 12 9.46 9.46 0 0 1 12 21.5z"/></svg>
+      </a>
+
+      <a class="social-item" href="#" aria-label="Telegram">
+        <svg viewBox="0 0 24 24" class="social-svg"><path d="M22 3L2 10.53 8.8 13.6 10.5 21l2.98-8.2L22 3z"/></svg>
+      </a>
+
+      <a class="social-item" href="#" aria-label="LinkedIn">
+        <svg viewBox="0 0 24 24" class="social-svg"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.75v1.63h.05A4.1 4.1 0 0 1 16.5 9c4 0 4.75 2.63 4.75 6.05V21H17v-5.3c0-1.26-.02-2.88-1.75-2.88-1.76 0-2.03 1.37-2.03 2.78V21H9z"/></svg>
+      </a>
+
+      <a class="social-item" href="#" aria-label="YouTube">
+        <svg viewBox="0 0 24 24" class="social-svg"><path d="M23 7.01a3 3 0 0 0-2.11-2.12C19.37 4.5 12 4.5 12 4.5s-7.37 0-8.89.39A3 3 0 0 0 .99 7.01 31.9 31.9 0 0 0 .6 12a31.9 31.9 0 0 0 .39 4.99 3 3 0 0 0 2.11 2.12c1.52.39 8.89.39 8.89.39s7.37 0 8.89-.39A3 3 0 0 0 23 16.99 31.9 31.9 0 0 0 23.4 12 31.9 31.9 0 0 0 23 7.01zM10 15.5V8.5l6 3.5-6 3.5z"/></svg>
+      </a>
+    </section>
+  </main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-content">
+    <p>© 2025 DESHA. كل الحقوق محفوظة.</p>
+  </div>
+</footer>
+
+<script>
+/* =========================
+   MOBILE NAV + SMOOTH SCROLL
+   ========================= */
+(function() {
+  const hamburgers = document.querySelectorAll('.hamburger');
+
+  hamburgers.forEach(hb => {
+    const nav = hb.closest('.navbar').querySelector('.nav-links');
+    hb.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      nav.classList.toggle('mobile-open');
+      hb.classList.toggle('open');
+    });
+  });
+
+  // Close all mobile navs when clicking outside
+  function closeAllMobileNavs() {
+    document.querySelectorAll('.nav-links.mobile-open').forEach(nav => nav.classList.remove('mobile-open'));
+    document.querySelectorAll('.hamburger.open').forEach(hb => hb.classList.remove('open'));
+  }
+
+  document.addEventListener('click', (e) => {
+    if (![...document.querySelectorAll('.navbar')].some(navbar => navbar.contains(e.target))) {
+      closeAllMobileNavs();
+    }
+  });
+
+  // Smooth scroll + close mobile nav on link click
+  const navbar = document.querySelector('.navbar');
+  document.addEventListener('click', function(e) {
+    const link = e.target.closest('.nav-link[href^="#"]');
+    if (!link) return;
+    e.preventDefault();
+    const hash = link.getAttribute('href');
+    const target = document.querySelector(hash);
+    if (!target) return;
+    const offset = navbar ? navbar.offsetHeight + 12 : 72;
+    const top = target.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top, behavior: 'smooth' });
+
+    // close mobile nav if open
+    const nav = navbar.querySelector('.nav-links');
+    nav.classList.remove('mobile-open');
+    navbar.querySelectorAll('.hamburger.open').forEach(hb => hb.classList.remove('open'));
+  });
+
+  if (location.hash) {
+    setTimeout(() => {
+      const target = document.querySelector(location.hash);
+      if (!target) return;
+      const offset = navbar ? navbar.offsetHeight + 12 : 72;
+      const top = target.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }, 80);
+  }
+})();
+
+/* ==============
+   FADE-ON-SCROLL
+   ============== */
+(function() {
+  function revealOnScroll() {
+    document.querySelectorAll('.content-fade').forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight - 60) el.classList.add('visible');
+    });
+  }
+  window.addEventListener('load', revealOnScroll);
+  window.addEventListener('scroll', revealOnScroll);
+})();
+
+/* ==================
+   CART FUNCTIONALITY
+   ================== */
+(function() {
+  const cartBtn = document.getElementById('cartBtn');
+  const cartPanel = document.getElementById('cartPanel');
+  const closeCart = document.getElementById('closeCart');
+  const cartCount = document.getElementById('cartCount');
+  const cartItemsEl = document.getElementById('cartItems');
+  const cartTotalEl = document.getElementById('cartTotal');
+  const clearCartBtn = document.getElementById('clearCart');
+  const checkoutBtn = document.getElementById('checkout');
+
+  let cart = [];
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderCart() {
+    cartItemsEl.innerHTML = '';
+    if (cart.length === 0) {
+      cartItemsEl.innerHTML = '<p style="color:var(--muted)">السلة فارغة</p>';
+      cartCount.textContent = 0;
+      cartTotalEl.textContent = '0.00';
+      return;
+    }
+
+    let total = 0;
+    cart.forEach((it, idx) => {
+      total += it.price * it.qty;
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `
+        <img src="${it.img}" alt="${escapeHtml(it.title)}">
+        <div class="meta">
+          <div>${escapeHtml(it.title)}</div>
+          <div style="color:var(--muted);margin-top:6px;">${it.qty} × ${it.price} ج.م</div>
+        </div>
+        <div style="margin-left:auto"><button data-idx="${idx}" class="btn ghost remove">حذف</button></div>
+      `;
+      cartItemsEl.appendChild(div);
+    });
+
+    cartCount.textContent = cart.reduce((s,i)=>s+i.qty,0);
+    cartTotalEl.textContent = total.toFixed(2);
+
+    cartItemsEl.querySelectorAll('.remove').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        const idx = Number(b.getAttribute('data-idx'));
+        if (!isNaN(idx)) { cart.splice(idx,1); renderCart(); }
+      });
+    });
+  }
+
+  // toggle panel
+  cartBtn.addEventListener('click', (e)=> {
+    e.stopPropagation();
+    const opening = !cartPanel.classList.contains('open');
+    cartPanel.classList.toggle('open', opening);
+    cartPanel.setAttribute('aria-hidden', !opening);
+  });
+
+  closeCart.addEventListener('click', ()=> {
+    cartPanel.classList.remove('open');
+    cartPanel.setAttribute('aria-hidden','true');
+  });
+
+  clearCartBtn.addEventListener('click', ()=> {
+    cart = [];
+    renderCart();
+  });
+
+  checkoutBtn.addEventListener('click', ()=> {
+    if (cart.length === 0) { alert('السلة فارغة'); return; }
+    alert('محاكاة الدفع: ' + cartTotalEl.textContent + ' ج.م\nشكراً لك!');
+    cart = []; renderCart();
+    cartPanel.classList.remove('open');
+    cartPanel.setAttribute('aria-hidden','true');
+  });
+
+  // add to cart & hover interactions (works when clicking anywhere on item)
+  document.querySelectorAll('.gallery-item').forEach(item=>{
+    item.addEventListener('click', (ev)=>{
+      // if clicked on a control button inside card in future, ignore
+      const ignore = ev.target.closest('button, a');
+      if (ignore) return;
+
+      const title = item.getAttribute('data-title') || 'منتج';
+      const price = Number(item.getAttribute('data-price') || 0);
+      const imgEl = item.querySelector('img.img-main') || item.querySelector('img');
+      const imgSrc = imgEl ? imgEl.src : '';
+
+      const found = cart.find(c => c.title === title);
+      if (found) found.qty += 1;
+      else cart.push({ title, price, qty: 1, img: imgSrc });
+
+      // clone animation
+      if (imgEl) {
+        const clone = imgEl.cloneNode(true);
+        const r = imgEl.getBoundingClientRect();
+        clone.style.position = 'fixed';
+        clone.style.left = r.left + 'px';
+        clone.style.top = r.top + 'px';
+        clone.style.width = r.width + 'px';
+        clone.style.height = r.height + 'px';
+        clone.style.transition = 'all 600ms cubic-bezier(.2,.9,.2,1)';
+        clone.style.zIndex = 9999;
+        clone.style.borderRadius = '8px';
+        document.body.appendChild(clone);
+        const target = cartBtn.getBoundingClientRect();
+        requestAnimationFrame(()=>{
+          clone.style.left = (target.left + target.width/2 - 20) + 'px';
+          clone.style.top = (target.top + target.height/2 - 20) + 'px';
+          clone.style.width = '40px';
+          clone.style.height = '40px';
+          clone.style.opacity = '0.35';
+          clone.style.transform = 'rotate(-20deg)';
+        });
+        setTimeout(()=> clone.remove(), 650);
+      }
+
+      renderCart();
+      // brief open for feedback
+      cartPanel.classList.add('open');
+      cartPanel.setAttribute('aria-hidden','false');
+      setTimeout(()=>{
+        cartPanel.classList.remove('open');
+        cartPanel.setAttribute('aria-hidden','true');
+      }, 1200);
+    });
+
+    // ensure hover accessibility: keyboard focus also triggers hover visuals
+    item.addEventListener('mouseenter', ()=> item.classList.add('hover'));
+    item.addEventListener('mouseleave', ()=> item.classList.remove('hover'));
+    item.addEventListener('focusin', ()=> item.classList.add('hover'));
+    item.addEventListener('focusout', ()=> item.classList.remove('hover'));
+  });
+
+  renderCart();
+})();
+
+/* ======================
+   THEME (DARK / LIGHT)
+   ====================== */
+(function() {
+  const body = document.body;
+  const toggle = document.getElementById('themeToggle');
+  const icon = document.getElementById('themeIcon');
+
+  // Apply saved theme or system preference
+  const saved = localStorage.getItem('desha_theme');
+  const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  if (saved === 'light' || (!saved && prefersLight)) {
+    body.setAttribute('data-theme', 'light');
+    icon.style.transform = 'rotate(0deg)';
+  } else {
+    body.setAttribute('data-theme', 'dark');
+    icon.style.transform = 'rotate(220deg)';
+  }
+
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const current = body.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    const next = current === 'light' ? 'dark' : 'light';
+    body.setAttribute('data-theme', next);
+    localStorage.setItem('desha_theme', next);
+    // small icon feedback
+    icon.style.transition = 'transform .3s ease';
+    icon.style.transform = next === 'light' ? 'rotate(0deg)' : 'rotate(220deg)';
+  });
+})();
+
+/* ===============================
+   SMALL ACCESSIBILITY / UX FIXES
+   - ensure images have alt, loading lazy
+   - prevent accidental nav closing when interacting
+   =============================== */
+(function() {
+  // prevent clicks on social/grid or cart panel from closing mobile nav
+  ['cartPanel','gallery'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', (ev)=> ev.stopPropagation());
+  });
+})();
+</script>
+</body>
+</html>
